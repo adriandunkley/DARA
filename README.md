@@ -28,3 +28,9 @@ Lean toolchain: 4.19.0. Mathlib revision: v4.19.0. Inspect printed axiom reports
 Synthetic experiments show that adaptive sampling can help for localised structure, but can perform worse than space-filling sampling in oscillatory or hidden-feature regimes. General training efficiency has not been established. The earlier 128-vs-2048 comparison was confounded by undertraining and should not be used as evidence of converged equivalence.
 
 See the existing research archive for experimental sources, logs and numerical results. No new empirical claims are made here.
+
+## Phase 4 — interpolation and training-loss transfer
+
+DunkleyLearning.lean adds a tensor-product (bilinear) interpolation certificate derived from the one-dimensional calculus proof, a direct cell acceptance theorem, a weighted empirical loss bound for representative replacement in a metric space, and a transfer guarantee for approximate minimizers. All new statements are proof candidates until the CI build and axiom audit succeed. The guarantee is conditional on valid coordinatewise curvature bounds and uniform loss regularity over the model parameter class; it does not establish that DARA can estimate those bounds from a sparse pilot, improve test risk, or reduce runtime.
+
+The initial CI failed before compilation because the dependency manifest was absent. The updated workflow installs the pinned toolchain, resolves dependencies, fetches the Mathlib cache, builds every module, checks the printed axioms, and preserves logs. Run `lake build` locally after dependency setup.

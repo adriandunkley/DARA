@@ -1,6 +1,6 @@
 name = "DARA"
 version = "0.1.0"
-defaultTargets = ["Dunkley", "DunkleyExt", "DunkleyInterpolation"]
+defaultTargets = ["Dunkley", "DunkleyExt", "DunkleyInterpolation", "DunkleyLearning"]
 
 [[require]]
 name = "mathlib"
@@ -15,3 +15,6 @@ name = "DunkleyExt"
 
 [[lean_lib]]
 name = "DunkleyInterpolation"
+
+[[lean_lib]]
+name = "DunkleyLearning"
