@@ -1,0 +1,41 @@
+name: Lean verification
+on:
+  push:
+    paths:
+      - '**.lean'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - '.github/workflows/lean.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build previously verified certificates
+        run: lake build Dunkley DunkleyExt
+      - name: Build interpolation candidate
+        run: lake build DunkleyInterpolation
+      - name: Check exported axioms
+        shell: bash
+        run: |
+          set -o pipefail
+          for f in Dunkley.lean DunkleyExt.lean DunkleyInterpolation.lean; do
+            lake env lean "$f" | tee "$f.audit.log"
+          done
+          if grep -E 'sorryAx|declaration uses .sorry.' *.audit.log; then
+            echo 'Unexpected proof placeholder found'
+            exit 1
+          fi
