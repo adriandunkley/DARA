@@ -55,8 +55,7 @@ theorem interpolation_upper (f f₁ f₂ : ℝ → ℝ) (a b M t : ℝ)
   have hconv := convex_corrected f f₁ f₂ a b M hc h₁ h₂ hlower
   have ha : a ∈ Icc a b := ⟨le_rfl, hab⟩
   have hb : b ∈ Icc a b := ⟨hab, le_rfl⟩
-  have h := hconv.2 ha hb (a := 1 - t) (b := t)
-    (sub_nonneg.mpr ht₁) ht₀ (by ring)
+  have h := hconv.2 ha hb (sub_nonneg.mpr ht₁) ht₀ (by ring)
   simp only [smul_eq_mul] at h
   nlinarith only [h]
 

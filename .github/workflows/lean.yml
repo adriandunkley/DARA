@@ -63,7 +63,7 @@ jobs:
                           raise SystemExit("Unexpected axioms: " + str(extra))
                   elif "does not depend on any axioms" in line:
                       found += 1
-          if found < 30:
+          if found != 32:
               raise SystemExit("Incomplete axiom audit: " + str(found))
           print("Axiom audit passed:", found, "declaration reports")
           PY

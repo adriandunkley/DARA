@@ -134,6 +134,9 @@ theorem accept_cell_2d (err ex et Mx Mt hx ht eps : ℝ)
 #print axioms norm_sub_sq_eq_radial_add_angular
 #print axioms normalize_nonexpansive
 #print axioms shading_le
+#print axioms norm_lift_sq
+#print axioms one_le_norm_lift
+#print axioms norm_lift_sub
 #print axioms graph_normal_dist_le
 #print axioms graph_shading_le
 #print axioms weighted_finset_bound
