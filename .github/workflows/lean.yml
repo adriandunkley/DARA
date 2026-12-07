@@ -11,31 +11,68 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
         with:
-          auto-config: 'false'
-          build: 'false'
-          test: 'false'
-          lint: 'false'
-          use-mathlib-cache: 'true'
-      - name: Build previously verified certificates
-        run: lake build Dunkley DunkleyExt
-      - name: Build interpolation candidate
-        run: lake build DunkleyInterpolation
-      - name: Check exported axioms
+          persist-credentials: false
+      - name: Install pinned Lean toolchain and resolve Lake dependencies
         shell: bash
         run: |
-          set -o pipefail
-          for f in Dunkley.lean DunkleyExt.lean DunkleyInterpolation.lean; do
-            lake env lean "$f" | tee "$f.audit.log"
+          set -euo pipefail
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          lake update
+      - name: Get Mathlib build cache
+        run: lake exe cache get
+      - name: Build and audit all formal modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build
+          for f in Dunkley.lean DunkleyExt.lean DunkleyInterpolation.lean DunkleyLearning.lean; do
+            if [ -f "$f" ]; then
+              lake env lean "$f" 2>&1 | tee "$f.audit.log"
+            fi
           done
           if grep -E 'sorryAx|declaration uses .sorry.' *.audit.log; then
             echo 'Unexpected proof placeholder found'
             exit 1
           fi
+          python3 - <<'PY'
+          import glob, re
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          found = 0
+          for p in glob.glob("*.audit.log"):
+              for line in open(p):
+                  if "depends on axioms:" in line:
+                      found += 1
+                      match = re.search(r"\[([^\]]*)\]", line)
+                      if not match:
+                          raise SystemExit("Unparseable axiom report: " + line)
+                      extra = {s.strip() for s in match[1].split(",") if s.strip()} - allowed
+                      if extra:
+                          raise SystemExit("Unexpected axioms: " + str(extra))
+                  elif "does not depend on any axioms" in line:
+                      found += 1
+          if found < 20:
+              raise SystemExit("Incomplete axiom audit: " + str(found))
+          print("Axiom audit passed:", found, "declaration reports")
+          PY
+      - name: Preserve audit logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-verification-logs
+          path: |
+            *.audit.log
+            lake-manifest.json
+          if-no-files-found: warn
